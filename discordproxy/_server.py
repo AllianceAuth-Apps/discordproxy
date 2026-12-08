@@ -19,6 +19,9 @@ from discordproxy.discord_api_pb2_grpc import add_DiscordApiServicer_to_server
 
 logger = logging.getLogger(__name__)
 
+# The event loop keeps only weak references to tasks.
+_background_tasks: set[asyncio.Task] = set()
+
 
 async def run_server(
     token: str,
@@ -39,7 +42,7 @@ async def run_server(
     # start the server
     await grpc_server.start()
     logger.info("Started gRPC server on %s", listen_addr)
-    asyncio.create_task(discord_client.start(token))
+    _create_background_task(discord_client.start(token))
     await grpc_server.wait_for_termination()
     # server has been shut down
     logger.info("gRPC server has shut down")
@@ -52,7 +55,7 @@ def _setup_handlers(grpc_server: grpc.aio.server, discord_client: DiscordClient)
     for my_signal in signals:
         loop.add_signal_handler(
             my_signal,
-            lambda s=my_signal: asyncio.create_task(
+            lambda s=my_signal: _create_background_task(
                 _shutdown_server(grpc_server, discord_client, s)
             ),
         )
@@ -76,11 +79,19 @@ def _handle_uncaught_exception(
         logger.error("Uncaught exception: %s", msg)
     if isinstance(msg, ClientException):
         logger.critical("Shutting down due to Discord client error: %s", msg)
-        asyncio.create_task(
+        _create_background_task(
             _shutdown_server(grpc_server=grpc_server, discord_client=discord_client)
         )
     else:
         loop.default_exception_handler(context)
+
+
+def _create_background_task(coro) -> asyncio.Task:
+    """Start a task and keep it from being garbage collected while it runs."""
+    task = asyncio.create_task(coro)
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+    return task
 
 
 async def _shutdown_server(

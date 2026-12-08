@@ -19,9 +19,12 @@ logger = logging.getLogger()
 logger.setLevel(logging.DEBUG)
 
 
+@patch(SERVER_MODULE + "._background_tasks", new_callable=set)
 @patch(SERVER_MODULE + ".asyncio", autospec=True)
 class TestHandleUncaughtException(TestCase):
-    def test_should_call_shutdown_for_client_exception(self, mock_asyncio):
+    def test_should_call_shutdown_for_client_exception(
+        self, mock_asyncio, mock_background_tasks
+    ):
         # given
         mock_loop = Mock(autospec=asyncio.BaseEventLoop)
         exception = LoginFailure()
@@ -41,7 +44,7 @@ class TestHandleUncaughtException(TestCase):
             # then
             self.assertTrue(mock_shutdown_server.called)
 
-    def test_should_handle_message_only(self, mock_asyncio):
+    def test_should_handle_message_only(self, mock_asyncio, mock_background_tasks):
         # given
         mock_loop = Mock(autospec=asyncio.BaseEventLoop)
         exception = LoginFailure()
@@ -58,7 +61,9 @@ class TestHandleUncaughtException(TestCase):
         # then
         self.assertTrue(mock_loop.default_exception_handler.called)
 
-    def test_should_log_client_exception_with_module_logger(self, mock_asyncio):
+    def test_should_log_client_exception_with_module_logger(
+        self, mock_asyncio, mock_background_tasks
+    ):
         # given
         mock_loop = Mock(autospec=asyncio.BaseEventLoop)
         exception = LoginFailure()
@@ -75,7 +80,9 @@ class TestHandleUncaughtException(TestCase):
         levels = [record.levelname for record in logs.records]
         self.assertEqual(levels, ["ERROR", "CRITICAL"])
 
-    def test_should_log_message_only_with_module_logger(self, mock_asyncio):
+    def test_should_log_message_only_with_module_logger(
+        self, mock_asyncio, mock_background_tasks
+    ):
         # given
         mock_loop = Mock(autospec=asyncio.BaseEventLoop)
         context = {"message": "some error"}
