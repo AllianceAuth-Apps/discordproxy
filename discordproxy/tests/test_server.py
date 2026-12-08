@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import os
+import signal
 from collections import namedtuple
 from pathlib import Path
 from unittest import IsolatedAsyncioTestCase, TestCase
@@ -198,6 +200,35 @@ class TestRunServer(IsolatedAsyncioTestCase):
         # when
         await _shutdown_server(grpc_server=grpc_server, discord_client=discord_client)
         result = await asyncio.wait_for(server_task, timeout=2)
+        # then
+        self.assertFalse(result)
+
+    async def test_should_report_no_failure_when_client_errors_during_shutdown(self):
+        # given
+        grpc_server = GrpcServerStub()
+        discord_client = Mock()
+        closed = asyncio.Event()
+
+        async def fail_after_close(token):
+            await closed.wait()
+            raise RuntimeError("Session is closed")
+
+        discord_client.start = fail_after_close
+        discord_client.close = AsyncMock(side_effect=closed.set)
+        my_args = MyArgsStub(host="localhost", port=50051)
+        server_task = asyncio.create_task(
+            run_server(
+                token="dummy",
+                my_args=my_args,
+                grpc_server=grpc_server,
+                discord_client=discord_client,
+            )
+        )
+        await asyncio.sleep(0.1)
+        # when
+        with self.assertNoLogs(SERVER_MODULE, level=logging.CRITICAL):
+            os.kill(os.getpid(), signal.SIGTERM)
+            result = await asyncio.wait_for(server_task, timeout=2)
         # then
         self.assertFalse(result)
 

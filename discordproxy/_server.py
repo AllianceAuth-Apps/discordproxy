@@ -21,6 +21,8 @@ logger = logging.getLogger(__name__)
 
 # The event loop keeps only weak references to tasks.
 _background_tasks: set[asyncio.Task] = set()
+# Shutdown cancels it, because it can fail spuriously while the client closes.
+_client_task: asyncio.Task | None = None
 
 
 async def run_server(
@@ -30,6 +32,8 @@ async def run_server(
     discord_client: DiscordClient = None,
 ) -> bool:
     """Run the server until it is shutdown and report whether the Discord client failed."""
+    global _client_task  # noqa: PLW0603
+    _client_task = None
     # init server
     if not grpc_server:
         grpc_server = grpc.aio.server()
@@ -42,7 +46,7 @@ async def run_server(
     # start the server
     await grpc_server.start()
     logger.info("Started gRPC server on %s", listen_addr)
-    client_task = _create_background_task(discord_client.start(token))
+    client_task = _client_task = _create_background_task(discord_client.start(token))
     client_task.add_done_callback(
         functools.partial(
             _handle_discord_client_done,
@@ -129,6 +133,10 @@ async def _shutdown_server(
     """Perform a graceful server shutdown."""
     if my_signal:
         logger.info("Received shutdown signal: %s", my_signal)
+    if _client_task:
+        # discord.py's reconnect loop can fail with "Session is closed"
+        # while close() runs, which is no error.
+        _client_task.cancel()
     logger.info("Logging out from Discord...")
     try:
         await discord_client.close()
