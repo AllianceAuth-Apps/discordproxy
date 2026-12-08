@@ -19,7 +19,7 @@ def parse_error_details(grpc_error: grpc.RpcError) -> GrpcErrorDetails:
         data = {"text": details}
     return GrpcErrorDetails(
         type=data.get("type", "Other"),
-        status=data.get("status", None),
-        code=data.get("code", None),
+        status=data.get("status"),
+        code=data.get("code"),
         text=data.get("text", ""),
     )

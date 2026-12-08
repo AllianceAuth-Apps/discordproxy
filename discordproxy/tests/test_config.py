@@ -11,7 +11,7 @@ MODULE_PATH = "discordproxy._config"
 class TestSetupServer(unittest.TestCase):
     def test_should_return_token_when_provided_in_args(self):
         # when
-        token, my_args = _config.setup_server(["--token", "abc"])
+        token, _ = _config.setup_server(["--token", "abc"])
         # then
         self.assertEqual(token, "abc")
 
@@ -20,13 +20,21 @@ class TestSetupServer(unittest.TestCase):
         # given
         mock_environ.get.return_value = "abc"
         # when
-        token, my_args = _config.setup_server([])
+        token, _ = _config.setup_server([])
         # then
         self.assertEqual(token, "abc")
 
+    @patch(MODULE_PATH + ".os.environ", {})
+    def test_should_exit_with_error_when_no_token_provided(self):
+        # when
+        with self.assertRaises(SystemExit) as cm:
+            _config.setup_server([])
+        # then
+        self.assertEqual(cm.exception.code, "ERROR: No Discord bot token provided")
+
     def test_should_have_all_defaults(self):
         # when
-        token, my_args = _config.setup_server(["--token", "abc"])
+        _, my_args = _config.setup_server(["--token", "abc"])
         # then
         self.assertEqual(my_args.token, "abc")
         self.assertEqual(my_args.host, _constants.DEFAULT_HOST)

@@ -110,7 +110,6 @@ with grpc.insecure_channel("localhost:50051") as channel:
     request = SendDirectMessageRequest(user_id=123456789, content="Hello, world!")
     # send the request to Discord Proxy
     client.SendDirectMessage(request)
-
 ```
 
 ### gRPC error handling

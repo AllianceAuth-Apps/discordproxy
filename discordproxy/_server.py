@@ -97,7 +97,7 @@ def _create_background_task(coro) -> asyncio.Task:
 async def _shutdown_server(
     grpc_server: grpc.aio.server,
     discord_client: DiscordClient,
-    my_signal: signal.Signals = None,
+    my_signal: signal.Signals | None = None,
 ) -> None:
     """Perform a graceful server shutdown."""
     if my_signal:

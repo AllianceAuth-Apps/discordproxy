@@ -172,8 +172,8 @@ class DiscordClientResponseStub:
 
 
 class DiscordChannel:
-    def __init__(self, id, bot_user_id=1001) -> None:
-        self.channel = CHANNELS[id]
+    def __init__(self, channel_id, bot_user_id=1001) -> None:
+        self.channel = CHANNELS[channel_id]
         self.bot_user_id = bot_user_id
 
     async def send(self, content, embed=None):
@@ -209,8 +209,8 @@ class DiscordChannel:
 
 
 class DiscordUser:
-    def __init__(self, id, bot_user_id=1001) -> None:
-        self.user = USERS[id]
+    def __init__(self, user_id, bot_user_id=1001) -> None:
+        self.user = USERS[user_id]
         self.bot_user_id = bot_user_id
 
     async def create_dm(self):
@@ -220,8 +220,8 @@ class DiscordUser:
 
 
 class DiscordGuild:
-    def __init__(self, id) -> None:
-        self.guild = GUILDS[id]
+    def __init__(self, guild_id) -> None:
+        self.guild = GUILDS[guild_id]
 
     async def fetch_channels(self) -> list:
         return [
@@ -257,19 +257,19 @@ class DiscordClientStub:
                 raise Forbidden(
                     response=DiscordClientResponseStub(403), message="Forbidden channel"
                 )
-            return DiscordChannel(id=channel_id)
+            return DiscordChannel(channel_id=channel_id)
         raise NotFound(
             response=DiscordClientResponseStub(404), message="Unknown channel"
         )
 
     async def fetch_user(self, user_id):
         if user_id in USERS:
-            return DiscordUser(id=user_id, bot_user_id=self.bot_user_id)
+            return DiscordUser(user_id=user_id, bot_user_id=self.bot_user_id)
         raise NotFound(response=DiscordClientResponseStub(404), message="Unknown user")
 
     async def fetch_guild(self, guild_id):
         if guild_id in GUILDS:
-            return DiscordGuild(id=guild_id)
+            return DiscordGuild(guild_id=guild_id)
         raise NotFound(response=DiscordClientResponseStub(404), message="Unknown guild")
 
 

@@ -1,8 +1,6 @@
 """Client API for external apps using discordproxy."""
 
-# pylint: disable=no-name-in-module
-
-from typing import Iterable
+from collections.abc import Iterable
 
 import grpc
 
@@ -26,7 +24,7 @@ class DiscordClient:
         DiscordProxyGrpcError: gRPC error from the gRPC protocol
     """
 
-    def __init__(self, target: str = None, options=None, timeout=None) -> None:
+    def __init__(self, target: str | None = None, options=None, timeout=None) -> None:
         """
         Args:
             target: The address of the Discord Proxy gRPC server.

@@ -2,6 +2,7 @@
 
 import discord
 from google.protobuf import json_format
+from typing_extensions import override
 
 from . import discord_api_pb2, discord_api_pb2_grpc
 from ._decorators import handle_discord_exceptions, log_request
@@ -124,7 +125,6 @@ def discord_to_grpc_channel(
     )
 
 
-# pylint: disable = invalid-overridden-method
 class DiscordApi(discord_api_pb2_grpc.DiscordApiServicer):
     """Implementation of the discordproxy API."""
 
@@ -132,6 +132,7 @@ class DiscordApi(discord_api_pb2_grpc.DiscordApiServicer):
         super().__init__()
         self.discord_client = discord_client
 
+    @override
     @log_request
     @handle_discord_exceptions(discord_api_pb2.SendChannelMessageResponse)
     async def SendChannelMessage(self, request, context):
@@ -141,6 +142,7 @@ class DiscordApi(discord_api_pb2_grpc.DiscordApiServicer):
             message=discord_to_grpc_message(message)
         )
 
+    @override
     @log_request
     @handle_discord_exceptions(discord_api_pb2.SendDirectMessageResponse)
     async def SendDirectMessage(self, request, context):
@@ -159,6 +161,7 @@ class DiscordApi(discord_api_pb2_grpc.DiscordApiServicer):
             kwargs["embed"] = discord.Embed.from_dict(embed_dct)
         return await channel.send(**kwargs)
 
+    @override
     @log_request
     @handle_discord_exceptions(discord_api_pb2.GetGuildChannelsResponse)
     async def GetGuildChannels(self, request, context):
