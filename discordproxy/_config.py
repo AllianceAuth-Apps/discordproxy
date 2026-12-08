@@ -1,27 +1,24 @@
 """Configure discordproxy server."""
 
 import argparse
-import logging
 import logging.config
 import os
 import sys
 from pathlib import Path
-from typing import Tuple
 
 from . import __version__, _constants
 
 _LOG_FILE_NAME = "discordproxyserver.log"
 
 
-def setup_server(args_list: list) -> Tuple[str, argparse.Namespace]:
+def setup_server(args_list: list) -> tuple[str, argparse.Namespace]:
     """Parse all command line arguments and configures logging."""
     my_args = _parse_args(args_list)
     token = (
         os.environ.get("DISCORD_BOT_TOKEN") if my_args.token is None else my_args.token
     )
     if not token:
-        print("ERROR: No Discord bot token provided")
-        sys.exit(1)
+        sys.exit("ERROR: No Discord bot token provided")
     logging.config.dictConfig(_logging_config(my_args))
     return token, my_args
 
@@ -81,7 +78,7 @@ def _logging_config(my_args) -> dict:
         if file_log_path_full
         else Path.cwd() / _LOG_FILE_NAME
     )
-    print(f"Writing logfile to: {filename}")
+    print(f"Writing logfile to: {filename}")  # noqa: T201
     return {
         "version": 1,
         "disable_existing_loggers": False,

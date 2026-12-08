@@ -26,10 +26,9 @@ def main():
         else:
             raise NotImplementedError(my_args.type)
     except DiscordProxyException as ex:
-        print(f"ERROR: {ex}")
-        sys.exit(1)
+        sys.exit(f"ERROR: {ex}")
     else:
-        print("Message sent")
+        print("Message sent")  # noqa: T201
 
 
 def _parse_args(sys_args: list) -> argparse.Namespace:

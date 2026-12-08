@@ -57,7 +57,7 @@ def send_direct_message(user_id):
 def get_channels(guild_id):
     with grpc.insecure_channel("localhost:50051") as channel:
         client = DiscordApiStub(channel)
-        request = GetGuildChannelsRequest(guild_id=197097249610661888)
+        request = GetGuildChannelsRequest(guild_id=guild_id)
         try:
             channels = client.GetGuildChannels(request)
         except grpc.RpcError as e:

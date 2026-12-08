@@ -36,7 +36,7 @@ class TestEnd2End(IsolatedAsyncioTestCase):
         my_args = MyArgsStub(host=self.host, port=self.port)
         self.grpc_server = grpc.aio.server()
         self.discord_client = DiscordClientStub()
-        asyncio.create_task(
+        self.server_task = asyncio.create_task(
             run_server(
                 token=token,
                 my_args=my_args,
@@ -50,6 +50,8 @@ class TestEnd2End(IsolatedAsyncioTestCase):
         await _shutdown_server(
             grpc_server=self.grpc_server, discord_client=self.discord_client
         )
+        # surfaces any exception raised inside run_server
+        await asyncio.wait_for(self.server_task, timeout=5)
 
     async def test_should_send_direct_message_to_server(self):
         # given

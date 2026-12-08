@@ -38,6 +38,11 @@ class DiscordProxyGrpcError(DiscordProxyException):
     """
 
     def __init__(self, status: GrpcStatusCode, details: str) -> None:
+        """
+        Args:
+            status: gRPC status code
+            details: Details about the error state
+        """
         super().__init__(details)
         self._status = status
         self._details = details
@@ -72,6 +77,12 @@ class DiscordProxyHttpError(DiscordProxyException):
     """
 
     def __init__(self, status: int, code: int, text: str) -> None:
+        """
+        Args:
+            status: HTTP status code
+            code: JSON error code
+            text: Error message
+        """
         super().__init__(text)
         self._status = status
         self._code = code
