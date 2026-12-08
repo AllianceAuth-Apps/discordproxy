@@ -38,8 +38,8 @@ numprocs=1
 autostart=true
 autorestart=true
 stopwaitsecs=120
-stdout_logfile=/home/allianceserver/myauth/log/discordproxyserver.out
-stderr_logfile=/home/allianceserver/myauth/log/discordproxyserver.err
+stdout_logfile=/home/allianceserver/myauth/log/discordproxy.log
+redirect_stderr=true
 ```
 
 ```{eval-rst}
@@ -139,8 +139,8 @@ numprocs=1
 autostart=true
 autorestart=true
 stopwaitsecs=120
-stdout_logfile=/home/discordproxy/discordproxyserver.out
-stderr_logfile=/home/discordproxy/discordproxyserver.err
+stdout_logfile=/home/discordproxy/discordproxy.log
+redirect_stderr=true
 ```
 
 Add discordproxy to your supervisor configuration and restart supervisor to activate the change:
@@ -173,28 +173,41 @@ To configure your server just add/modify one of the below parameters in the resp
 
 ```text
 usage: discordproxyserver [-h] [--token TOKEN] [--host HOST] [--port PORT]
-                          [--log-console-level {DEBUG,INFO,WARN,ERROR,CRITICAL}]
-                          [--log-file-level {DEBUG,INFO,WARN,ERROR,CRITICAL}]
-                          [--log-file-path LOG_FILE_PATH] [--version]
+                          [--log-level {DEBUG,INFO,WARN,ERROR,CRITICAL}]
+                          [--version]
 
 Server with HTTP API for sending messages to Discord
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
   --token TOKEN         Discord bot token. Can alternatively be specified as
                         environment variable DISCORD_BOT_TOKEN. (default:
                         None)
   --host HOST           server host address (default: 127.0.0.1)
   --port PORT           server port (default: 50051)
-  --log-console-level {DEBUG,INFO,WARN,ERROR,CRITICAL}
-                        Log level of log file (default: CRITICAL)
-  --log-file-level {DEBUG,INFO,WARN,ERROR,CRITICAL}
-                        Log level of log file (default: INFO)
-  --log-file-path LOG_FILE_PATH
-                        Path for storing the log file. If no path if provided,
-                        the log file will be stored in the current working
-                        folder (default: None)
+  --log-level {DEBUG,INFO,WARN,ERROR,CRITICAL}
+                        Log level of the log written to stdout (default: INFO)
   --version             show the program version and exit
+```
+
+```{eval-rst}
+.. note::
+    The arguments ``--log-console-level``, ``--log-file-level`` and ``--log-file-path`` are deprecated, have no effect and will be removed in a future release. Use ``--log-level`` instead.
+```
+
+## Logging
+
+Discord Proxy writes its log to stdout. Where the log ends up depends on how you run the server:
+
+- **supervisor**: In the file given by `stdout_logfile` in your supervisor configuration, e.g. `discordproxy.log` with the templates above. Supervisor also rotates this file (see `stdout_logfile_maxbytes` and `stdout_logfile_backups`). If `stdout_logfile` is not set, supervisor writes the log to a temporary file in `/var/log/supervisor/`, which is deleted when supervisor restarts.
+- **Docker**: In the container log, e.g. `docker logs allianceauth_discordproxy`.
+- **systemd**: If you run Discord Proxy as a systemd service, in the journal of that service, e.g. `journalctl -u YOUR-SERVICE-NAME`.
+
+You can change how much is logged with `--log-level`. The default is `INFO`.
+
+```{eval-rst}
+.. hint::
+    With the templates above, ``redirect_stderr=true`` makes supervisor write error output like tracebacks to the same file as the log.
 ```
 
 ## Tools
