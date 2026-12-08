@@ -125,7 +125,7 @@ class Server:
 
 async def _run_server(token: str, my_args: argparse.Namespace) -> bool:
     """Run a server with real gRPC and Discord clients."""
-    logger.info("Starting %s v%s...", __title__, __version__)
+    logger.info("Starting %s v%s", __title__, __version__)
     server = Server(grpc_server=grpc.aio.server(), discord_client=DiscordClient())
     return await server.run(token, f"{my_args.host}:{my_args.port}")
 

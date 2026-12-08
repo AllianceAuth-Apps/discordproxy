@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>discordproxy</h1>
+<h1>Discord Proxy</h1>
 
 [![release](https://img.shields.io/pypi/v/discordproxy?label=release)](https://pypi.org/project/discordproxy/)
 [![python](https://img.shields.io/pypi/pyversions/discordproxy)](https://pypi.org/project/discordproxy/)
