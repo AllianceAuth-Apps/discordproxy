@@ -1,12 +1,6 @@
-name: CI/CD Pipeline
+name: CI/CD
 
-on:
-  push:
-    branches:
-      - "**"
-    tags:
-      - "*"
-  pull_request:
+on: push
 
 jobs:
   pre-commit:
@@ -61,7 +55,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run Pylint
+      - name: Build docs
         run: |
           pip install tox
           tox -e docs

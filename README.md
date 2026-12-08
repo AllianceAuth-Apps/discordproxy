@@ -4,7 +4,7 @@ Proxy server for accessing the Discord API via gRPC
 
 [![release](https://img.shields.io/pypi/v/discordproxy?label=release)](https://pypi.org/project/discordproxy/)
 [![python](https://img.shields.io/pypi/pyversions/discordproxy)](https://pypi.org/project/discordproxy/)
-[![CI/CD Pipeline](https://github.com/AllianceAuth-Apps/discordproxy/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/discordproxy/actions/workflows/ci-cd.yaml)
+[![CI/CD](https://github.com/AllianceAuth-Apps/discordproxy/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/discordproxy/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/discordproxy/graph/badge.svg?token=MODk6IqJmx)](https://codecov.io/github/AllianceAuth-Apps/discordproxy)
 [![Documentation Status](https://readthedocs.org/projects/discordproxy/badge/?version=latest)](https://discordproxy.readthedocs.io/en/latest/?badge=latest)
 [![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/AllianceAuth-Apps/discordproxy#MIT-1-ov-file)
