@@ -125,7 +125,10 @@ async def _shutdown_server(
     if my_signal:
         logger.info("Received shutdown signal: %s", my_signal)
     logger.info("Logging out from Discord...")
-    await discord_client.close()
+    try:
+        await discord_client.close()
+    except Exception:
+        logger.exception("Failed to log out from Discord")
     logger.info("Shutting down gRPC service...")
     await grpc_server.stop(0)
 

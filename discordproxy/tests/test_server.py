@@ -7,7 +7,11 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from discord.errors import LoginFailure
 
-from discordproxy._server import _handle_uncaught_exception, run_server
+from discordproxy._server import (
+    _handle_uncaught_exception,
+    _shutdown_server,
+    run_server,
+)
 
 SERVER_MODULE = "discordproxy._server"
 
@@ -147,4 +151,16 @@ class TestRunServer(IsolatedAsyncioTestCase):
             )
         # then
         discord_client.close.assert_awaited()
+        self.assertTrue(grpc_server.stop_called)
+
+
+class TestShutdownServer(IsolatedAsyncioTestCase):
+    async def test_should_stop_grpc_server_when_discord_logout_fails(self):
+        # given
+        grpc_server = GrpcServerStub()
+        discord_client = Mock()
+        discord_client.close = AsyncMock(side_effect=RuntimeError("logout failed"))
+        # when
+        await _shutdown_server(grpc_server=grpc_server, discord_client=discord_client)
+        # then
         self.assertTrue(grpc_server.stop_called)
