@@ -29,9 +29,13 @@ class Server:
         self._background_tasks: set[asyncio.Task] = set()
         # Shutdown cancels it, because it can fail spuriously while the client closes.
         self._client_task: asyncio.Task | None = None
+        self._client_failed = False
+        self._shutting_down = False
 
     async def run(self, token: str, listen_addr: str) -> bool:
         """Run the server until it is shutdown and report whether the Discord client failed."""
+        if self._shutting_down:
+            return False  # shut down before it started
         add_DiscordApiServicer_to_server(
             DiscordApi(self._discord_client), self._grpc_server
         )
@@ -40,21 +44,21 @@ class Server:
         # start the server
         await self._grpc_server.start()
         logger.info("Started gRPC server on %s", listen_addr)
-        client_task = self._client_task = self._create_background_task(
-            self._discord_client.start(token)
-        )
-        client_task.add_done_callback(self._handle_discord_client_done)
+        if not self._shutting_down:
+            self._client_task = self._create_background_task(
+                self._discord_client.start(token)
+            )
+            self._client_task.add_done_callback(self._handle_discord_client_done)
         await self._grpc_server.wait_for_termination()
         # server has been shut down
         logger.info("gRPC server has shut down")
-        return (
-            client_task.done()
-            and not client_task.cancelled()
-            and client_task.exception() is not None
-        )
+        return self._client_failed
 
     async def shutdown(self, my_signal: signal.Signals | None = None) -> None:
         """Perform a graceful server shutdown."""
+        if self._shutting_down:
+            return
+        self._shutting_down = True
         if my_signal:
             logger.info("Received shutdown signal: %s", my_signal)
         if self._client_task:
@@ -89,7 +93,10 @@ class Server:
         else:
             logger.error("Uncaught exception: %s", msg)
         if isinstance(msg, ClientException):
+            if self._shutting_down:
+                return  # the client is closing, so this is no failure
             logger.critical("Shutting down due to Discord client error: %s", msg)
+            self._client_failed = True
             self._create_background_task(self.shutdown())
         else:
             loop.default_exception_handler(context)
@@ -101,7 +108,11 @@ class Server:
         exc = task.exception()
         if exc is None:
             return
+        if self._shutting_down:
+            logger.warning("Discord client stopped with error during shutdown: %r", exc)
+            return
         logger.critical("Shutting down due to Discord client error: %r", exc)
+        self._client_failed = True
         self._create_background_task(self.shutdown())
 
     def _create_background_task(self, coro) -> asyncio.Task:
