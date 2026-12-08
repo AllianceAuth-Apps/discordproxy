@@ -107,7 +107,7 @@ def _handle_discord_client_done(
     exc = task.exception()
     if exc is None:
         return
-    logger.critical("Shutting down due to Discord client error: %s", exc, exc_info=exc)
+    logger.critical("Shutting down due to Discord client error: %r", exc)
     _create_background_task(
         _shutdown_server(grpc_server=grpc_server, discord_client=discord_client)
     )
