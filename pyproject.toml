@@ -32,7 +32,7 @@ discordproxymessage = "discordproxy._cli:main"
 discordproxyserver = "discordproxy._server:main"
 
 [project.urls]
-Documentation = "https://django-eveuniverse.readthedocs.io/en/latest/"
+Documentation = "https://discordproxy.readthedocs.io/en/stable/"
 Source = "https://github.com/AllianceAuth-Apps/discordproxy"
 Tracker = "https://github.com/AllianceAuth-Apps/discordproxy/issues"
 
