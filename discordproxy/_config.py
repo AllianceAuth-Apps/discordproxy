@@ -1,14 +1,16 @@
 """Configure discordproxy server."""
 
 import argparse
+import logging
 import logging.config
 import os
 import sys
-from pathlib import Path
 
 from . import __version__, _constants
 
-_LOG_FILE_NAME = "discordproxyserver.log"
+_LOG_LEVELS = ["DEBUG", "INFO", "WARN", "ERROR", "CRITICAL"]
+
+logger = logging.getLogger(__name__)
 
 
 def setup_server(args_list: list) -> tuple[str, argparse.Namespace]:
@@ -20,6 +22,7 @@ def setup_server(args_list: list) -> tuple[str, argparse.Namespace]:
     if not token:
         sys.exit("ERROR: No Discord bot token provided")
     logging.config.dictConfig(_logging_config(my_args))
+    _warn_about_deprecated_args(my_args)
     return token, my_args
 
 
@@ -43,23 +46,10 @@ def _parse_args(args_list: list) -> argparse.Namespace:
         "--port", type=int, default=_constants.DEFAULT_PORT, help="server port"
     )
     my_arg_parser.add_argument(
-        "--log-console-level",
-        default="CRITICAL",
-        help="Log level of log file",
-        choices=["DEBUG", "INFO", "WARN", "ERROR", "CRITICAL"],
-    )
-    my_arg_parser.add_argument(
-        "--log-file-level",
+        "--log-level",
         default="INFO",
-        help="Log level of log file",
-        choices=["DEBUG", "INFO", "WARN", "ERROR", "CRITICAL"],
-    )
-    my_arg_parser.add_argument(
-        "--log-file-path",
-        help=(
-            "Path for storing the log file. If no path if provided, "
-            "the log file will be stored in the current working folder"
-        ),
+        help="Log level of the log written to stdout",
+        choices=_LOG_LEVELS,
     )
     my_arg_parser.add_argument(
         "--version",
@@ -67,51 +57,54 @@ def _parse_args(args_list: list) -> argparse.Namespace:
         action="version",
         version=__version__,
     )
+    # Deprecated: kept so existing supervisor commands still start
+    my_arg_parser.add_argument(
+        "--log-console-level", choices=_LOG_LEVELS, help=argparse.SUPPRESS
+    )
+    my_arg_parser.add_argument(
+        "--log-file-level", choices=_LOG_LEVELS, help=argparse.SUPPRESS
+    )
+    my_arg_parser.add_argument("--log-file-path", help=argparse.SUPPRESS)
     return my_arg_parser.parse_args(args_list)
 
 
-def _logging_config(my_args) -> dict:
+def _logging_config(my_args: argparse.Namespace) -> dict:
     """Generate logging configuration based on parsed args."""
-    file_log_path_full = my_args.log_file_path
-    filename = (
-        Path(file_log_path_full) / _LOG_FILE_NAME
-        if file_log_path_full
-        else Path.cwd() / _LOG_FILE_NAME
-    )
-    print(f"Writing logfile to: {filename}")  # noqa: T201
     return {
         "version": 1,
         "disable_existing_loggers": False,
         "formatters": {
-            "console": {"format": "[%(levelname)s] %(message)s"},
-            "file": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"},
+            "console": {"format": "%(asctime)s %(levelname)s %(message)s"},
         },
         "handlers": {
             "console": {
-                "level": my_args.log_console_level,
+                "level": my_args.log_level,
                 "formatter": "console",
                 "class": "logging.StreamHandler",
                 "stream": "ext://sys.stdout",  # Default is stderr
             },
-            "file": {
-                "level": my_args.log_file_level,
-                "formatter": "file",
-                "class": "logging.handlers.RotatingFileHandler",
-                "filename": str(filename),
-                "maxBytes": 1024 * 1024 * 10,
-                "backupCount": 10,
-            },
         },
         "loggers": {
             "": {  # root logger
-                "handlers": ["console", "file"],
+                "handlers": ["console"],
                 "level": "DEBUG",
                 "propagate": False,
             },
             "discord": {  # discord.py library
-                "handlers": ["console", "file"],
+                "handlers": ["console"],
                 "level": "DEBUG",
                 "propagate": False,
             },
         },
     }
+
+
+def _warn_about_deprecated_args(my_args: argparse.Namespace) -> None:
+    for arg in ["log_console_level", "log_file_level", "log_file_path"]:
+        if getattr(my_args, arg) is not None:
+            name = "--" + arg.replace("_", "-")
+            logger.warning(
+                "%s is deprecated and has no effect: logs are written to stdout, "
+                "use --log-level to set the log level",
+                name,
+            )
