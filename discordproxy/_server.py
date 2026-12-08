@@ -28,8 +28,8 @@ async def run_server(
     my_args: argparse.Namespace,
     grpc_server: grpc.aio.server = None,
     discord_client: DiscordClient = None,
-) -> None:
-    """Run the server until it is shutdown."""
+) -> bool:
+    """Run the server until it is shutdown and report whether the Discord client failed."""
     # init server
     if not grpc_server:
         grpc_server = grpc.aio.server()
@@ -53,6 +53,11 @@ async def run_server(
     await grpc_server.wait_for_termination()
     # server has been shut down
     logger.info("gRPC server has shut down")
+    return (
+        client_task.done()
+        and not client_task.cancelled()
+        and client_task.exception() is not None
+    )
 
 
 def _setup_handlers(grpc_server: grpc.aio.server, discord_client: DiscordClient):
@@ -137,7 +142,8 @@ def main() -> None:
     """Start up the server."""
     logger.info("Starting %s v%s...", __title__, __version__)
     token, my_args = setup_server(sys.argv[1:])
-    asyncio.run(run_server(token=token, my_args=my_args))
+    if asyncio.run(run_server(token=token, my_args=my_args)):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
