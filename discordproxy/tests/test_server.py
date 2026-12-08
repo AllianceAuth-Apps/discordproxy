@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import grpc
 from discord.errors import ClientException, LoginFailure
 
+from discordproxy import __title__, __version__
 from discordproxy._server import Server, _run_server, main
 
 SERVER_MODULE = "discordproxy._server"
@@ -325,6 +326,21 @@ class TestRunServerFactory(IsolatedAsyncioTestCase):
         )
         mock_server.run.assert_awaited_once_with("dummy", "localhost:50051")
         self.assertTrue(result)
+
+    async def test_should_log_startup_message(self):
+        # given
+        my_args = argparse.Namespace(host="localhost", port=50051)
+        with (
+            patch(SERVER_MODULE + ".Server") as mock_server_cls,
+            patch(SERVER_MODULE + ".grpc.aio.server"),
+            patch(SERVER_MODULE + ".DiscordClient"),
+            self.assertLogs(SERVER_MODULE, level="INFO") as cm,
+        ):
+            mock_server_cls.return_value.run = AsyncMock(return_value=False)
+            # when
+            await _run_server(token="dummy", my_args=my_args)
+        # then
+        self.assertIn(f"Starting {__title__} v{__version__}", cm.output[0])
 
 
 @patch(SERVER_MODULE + ".setup_server", new=Mock(return_value=("dummy", None)))
