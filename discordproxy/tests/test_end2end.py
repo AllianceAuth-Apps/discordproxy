@@ -1,12 +1,11 @@
 import asyncio
 import logging
-from collections import namedtuple
 from pathlib import Path
 from unittest import IsolatedAsyncioTestCase
 
 import grpc
 
-from discordproxy._server import _shutdown_server, run_server
+from discordproxy._server import Server
 from discordproxy.discord_api_pb2 import (
     SendChannelMessageRequest,
     SendDirectMessageRequest,
@@ -15,8 +14,6 @@ from discordproxy.discord_api_pb2_grpc import DiscordApiStub
 from discordproxy.exceptions import DiscordProxyHttpError, to_discord_proxy_exception
 
 from .stubs import DiscordClientStub
-
-MyArgsStub = namedtuple("MyArgsStub", ["host", "port"])
 
 logging.basicConfig(
     filename=Path(__file__).with_suffix(".log"),
@@ -33,24 +30,15 @@ class TestEnd2End(IsolatedAsyncioTestCase):
         self.port = 50051
         self.target = f"{self.host}:{self.port}"
         token = "dummy"
-        my_args = MyArgsStub(host=self.host, port=self.port)
-        self.grpc_server = grpc.aio.server()
-        self.discord_client = DiscordClientStub()
-        self.server_task = asyncio.create_task(
-            run_server(
-                token=token,
-                my_args=my_args,
-                grpc_server=self.grpc_server,
-                discord_client=self.discord_client,
-            )
+        self.server = Server(
+            grpc_server=grpc.aio.server(), discord_client=DiscordClientStub()
         )
+        self.server_task = asyncio.create_task(self.server.run(token, self.target))
         await asyncio.sleep(1)
 
     async def asyncTearDown(self) -> None:
-        await _shutdown_server(
-            grpc_server=self.grpc_server, discord_client=self.discord_client
-        )
-        # surfaces any exception raised inside run_server
+        await self.server.shutdown()
+        # surfaces any exception raised inside Server.run
         await asyncio.wait_for(self.server_task, timeout=5)
 
     async def test_should_send_direct_message_to_server(self):
