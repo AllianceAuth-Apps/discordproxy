@@ -42,7 +42,14 @@ async def run_server(
     # start the server
     await grpc_server.start()
     logger.info("Started gRPC server on %s", listen_addr)
-    _create_background_task(discord_client.start(token))
+    client_task = _create_background_task(discord_client.start(token))
+    client_task.add_done_callback(
+        functools.partial(
+            _handle_discord_client_done,
+            grpc_server=grpc_server,
+            discord_client=discord_client,
+        )
+    )
     await grpc_server.wait_for_termination()
     # server has been shut down
     logger.info("gRPC server has shut down")
@@ -84,6 +91,21 @@ def _handle_uncaught_exception(
         )
     else:
         loop.default_exception_handler(context)
+
+
+def _handle_discord_client_done(
+    task: asyncio.Task, grpc_server: grpc.aio.server, discord_client: DiscordClient
+) -> None:
+    """Shut down when the Discord client dies, since every request would fail."""
+    if task.cancelled():
+        return
+    exc = task.exception()
+    if exc is None:
+        return
+    logger.critical("Shutting down due to Discord client error: %s", exc, exc_info=exc)
+    _create_background_task(
+        _shutdown_server(grpc_server=grpc_server, discord_client=discord_client)
+    )
 
 
 def _create_background_task(coro) -> asyncio.Task:

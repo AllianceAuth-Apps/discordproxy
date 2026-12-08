@@ -1,14 +1,17 @@
 import asyncio
 import logging
+from collections import namedtuple
 from pathlib import Path
-from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest.mock import AsyncMock, Mock, patch
 
 from discord.errors import LoginFailure
 
-from discordproxy._server import _handle_uncaught_exception
+from discordproxy._server import _handle_uncaught_exception, run_server
 
 SERVER_MODULE = "discordproxy._server"
+
+MyArgsStub = namedtuple("MyArgsStub", ["host", "port"])
 
 logging.basicConfig(
     filename=Path(__file__).with_suffix(".log"),
@@ -94,3 +97,54 @@ class TestHandleUncaughtException(TestCase):
         # then
         self.assertEqual(len(logs.records), 1)
         self.assertIn("some error", logs.records[0].getMessage())
+
+
+class _SetKeepingTasks(set):
+    """Never drops a task, like a lingering reference that delays its GC."""
+
+    def discard(self, element):
+        pass
+
+
+class GrpcServerStub:
+    def __init__(self):
+        self._stopped = asyncio.Event()
+        self.stop_called = False
+
+    def add_insecure_port(self, address):
+        pass
+
+    async def start(self):
+        pass
+
+    async def stop(self, grace):
+        self.stop_called = True
+        self._stopped.set()
+
+    async def wait_for_termination(self):
+        await self._stopped.wait()
+
+
+@patch(SERVER_MODULE + ".add_DiscordApiServicer_to_server", new=Mock())
+class TestRunServer(IsolatedAsyncioTestCase):
+    async def test_should_shut_down_when_discord_login_fails(self):
+        # given
+        grpc_server = GrpcServerStub()
+        discord_client = Mock()
+        discord_client.start = AsyncMock(side_effect=LoginFailure())
+        discord_client.close = AsyncMock()
+        my_args = MyArgsStub(host="localhost", port=50051)
+        # when
+        with patch(SERVER_MODULE + "._background_tasks", new=_SetKeepingTasks()):
+            await asyncio.wait_for(
+                run_server(
+                    token="dummy",
+                    my_args=my_args,
+                    grpc_server=grpc_server,
+                    discord_client=discord_client,
+                ),
+                timeout=2,
+            )
+        # then
+        discord_client.close.assert_awaited()
+        self.assertTrue(grpc_server.stop_called)
