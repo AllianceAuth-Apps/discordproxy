@@ -49,7 +49,7 @@ def send_direct_message(user_id):
             message = client.SendDirectMessage(request)
         except grpc.RpcError as e:
             print(f"Code: {e.code()}")
-            print(f"Details: {e.details()}")
+            print(f"Details: {parse_error_details(e)}")
         else:
             print(message)
 
@@ -62,13 +62,13 @@ def get_channels(guild_id):
             channels = client.GetGuildChannels(request)
         except grpc.RpcError as e:
             print(f"Code: {e.code()}")
-            print(f"Details: {e.details()}")
+            print(f"Details: {parse_error_details(e)}")
         else:
             print(channels)
 
 
 if __name__ == "__main__":
-    # send_direct_message(1223)  # 152878250039705600
-    # send_channel_message(795663934463148052)  # 795663934463148052
-    result = get_channels(197097249610661888)
-    print(result)
+    # Replace the IDs with ones from your own Discord server.
+    # send_direct_message(user_id=123456789012345678)
+    # send_channel_message(channel_id=123456789012345678)
+    get_channels(guild_id=123456789012345678)
