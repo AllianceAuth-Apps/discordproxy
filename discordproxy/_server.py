@@ -71,11 +71,11 @@ def _handle_uncaught_exception(
     msg = context.get("exception", context["message"])
     if isinstance(msg, Exception):
         traceback_str = "".join(traceback.format_tb(msg.__traceback__))
-        logging.error("Uncaught exception: %s\n%s", msg, traceback_str)
+        logger.error("Uncaught exception: %s\n%s", msg, traceback_str)
     else:
-        logging.error("Uncaught exception: %s", msg)
+        logger.error("Uncaught exception: %s", msg)
     if isinstance(msg, ClientException):
-        logging.critical("Shutting down due to Discord client error: %s", msg)
+        logger.critical("Shutting down due to Discord client error: %s", msg)
         asyncio.create_task(
             _shutdown_server(grpc_server=grpc_server, discord_client=discord_client)
         )

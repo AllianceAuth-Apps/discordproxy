@@ -57,3 +57,33 @@ class TestHandleUncaughtException(TestCase):
         )
         # then
         self.assertTrue(mock_loop.default_exception_handler.called)
+
+    def test_should_log_client_exception_with_module_logger(self, mock_asyncio):
+        # given
+        mock_loop = Mock(autospec=asyncio.BaseEventLoop)
+        exception = LoginFailure()
+        context = {"message": str(exception), "exception": exception}
+        # when
+        with (
+            patch(SERVER_MODULE + "._shutdown_server", spec=True, new=Mock()),
+            self.assertLogs(SERVER_MODULE, level="ERROR") as logs,
+        ):
+            _handle_uncaught_exception(
+                mock_loop, context, grpc_server=Mock(), discord_client=Mock()
+            )
+        # then
+        levels = [record.levelname for record in logs.records]
+        self.assertEqual(levels, ["ERROR", "CRITICAL"])
+
+    def test_should_log_message_only_with_module_logger(self, mock_asyncio):
+        # given
+        mock_loop = Mock(autospec=asyncio.BaseEventLoop)
+        context = {"message": "some error"}
+        # when
+        with self.assertLogs(SERVER_MODULE, level="ERROR") as logs:
+            _handle_uncaught_exception(
+                mock_loop, context, grpc_server=Mock(), discord_client=Mock()
+            )
+        # then
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn("some error", logs.records[0].getMessage())
