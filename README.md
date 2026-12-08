@@ -1,24 +1,57 @@
-# discordproxy
+<div align="center">
 
-Proxy server for accessing the Discord API via gRPC
+<h1>discordproxy</h1>
 
 [![release](https://img.shields.io/pypi/v/discordproxy?label=release)](https://pypi.org/project/discordproxy/)
 [![python](https://img.shields.io/pypi/pyversions/discordproxy)](https://pypi.org/project/discordproxy/)
 [![CI/CD](https://github.com/AllianceAuth-Apps/discordproxy/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/discordproxy/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/discordproxy/graph/badge.svg?token=MODk6IqJmx)](https://codecov.io/github/AllianceAuth-Apps/discordproxy)
-[![Documentation Status](https://readthedocs.org/projects/discordproxy/badge/?version=latest)](https://discordproxy.readthedocs.io/en/latest/?badge=latest)
+[![docs](https://readthedocs.org/projects/discordproxy/badge/?version=stable)](https://discordproxy.readthedocs.io/en/stable/)
 [![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/AllianceAuth-Apps/discordproxy#MIT-1-ov-file)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
 [![chat](https://img.shields.io/discord/790364535294132234)](https://discord.gg/zmh52wnfvM)
 
-## Overview
+Send Discord messages from any app with a simple gRPC call.
 
-**Discord Proxy** is a proxy server that provides access to the Discord API via gRPC.
+**[Installation](https://discordproxy.readthedocs.io/en/stable/operations.html#installation)** · **[Documentation](https://discordproxy.readthedocs.io/en/stable/)** · **[Discord](https://discord.gg/zmh52wnfvM)**
 
-The main purpose is to enable applications to use the Discord API without having to implement Discord's websocket protocol. Instead, applications can use the gRPC API and the proxy will resolve all requests with the Discord API server via websockets or HTTP.
+</div>
 
-Python applications can import the generated gRPC client directly. Applications in other languages can use the protobuf definition to generate their own gRPC client.
+## Features
 
-## Documentation
+- **Synchronous access**: The proxy handles Discord's websocket API, while apps use simple synchronous gRPC calls
+- **Python client**: The package includes a full client for the proxy, so Python apps don't have to deal with gRPC
+- **Language agnostic**: Apps in any language with gRPC support can generate their own client from the protobuf definitions
+- **Rate limiting**: Requests are held back automatically to stay within Discord's rate limits
 
-For more information please see the [documentation](https://discordproxy.readthedocs.io/en/latest/?badge=latest).
+## Quick start
+
+```sh
+pip install discordproxy
+```
+
+Start the server with your bot token (stop it with Ctrl+C):
+
+```sh
+discordproxyserver --token "YOUR-BOT-TOKEN"
+```
+
+In a second terminal, send a direct message to a user via the proxy:
+
+```sh
+discordproxymessage direct 12345678 hello
+```
+
+Replace `12345678` with your own user ID. The bot must be installed on a Discord server you are on (see [Create a Discord bot account](https://discordproxy.readthedocs.io/en/stable/operations.html#create-a-discord-bot-account)).
+
+See the [operations guide](https://discordproxy.readthedocs.io/en/stable/operations.html) for running it under supervisor and the [developer guide](https://discordproxy.readthedocs.io/en/stable/development.html) for using it from Python or other languages.
+
+## Used by
+
+- [Discord Notify](https://github.com/AllianceAuth-Apps/aa-discordnotify)
+- [Mail Relay](https://github.com/AllianceAuth-Apps/aa-mailrelay)
+
+## Support & Contribution
+
+For bugs and feature requests, please open an [issue](https://github.com/AllianceAuth-Apps/discordproxy/issues). For questions, join our [Discord](https://discord.gg/zmh52wnfvM) server.
+
+Contributions are welcome! Please discuss your idea on Discord first.
