@@ -66,7 +66,7 @@ html_css_files = ["css/custom.css"]
 html_theme_options = {
     "description": discordproxy.__doc__,
     "fixed_sidebar": True,
-    "badge_branch": "master",
+    "badge_branch": "main",
     "show_powered_by": False,
     "sidebar_collapse": True,
     "extra_nav_links": {
